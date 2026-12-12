@@ -1,6 +1,11 @@
 <?php
+/**
+ * TRANG THEO DÕI VÀ PHÂN TÍCH LUỒNG XỬ LÝ AI (AI PIPELINE TRACKING)
+ * Dữ liệu lấy từ nhật ký của mô hình đang vận hành (includes/model_info.php).
+ * Bắt buộc quyền Quản trị viên (Admin).
+ */
 require_once __DIR__ . '/auth_guard.php';
-require_admin();
+require_admin(); // Chặn người dùng thường!
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/includes/pipeline_images.php';
@@ -8,6 +13,7 @@ require_once __DIR__ . '/includes/pipeline_images.php';
 $pageTitle = "Theo Dõi Luồng Xử Lý AI";
 $currentPage = "tracking";
 
+// Truy vấn danh sách nhật ký có kèm thông số kỹ thuật pipeline thực tế
 $stmt = $pdo->query("SELECT al.*, e.full_name, e.role, l.lab_name 
                      FROM access_logs al 
                      LEFT JOIN employees e ON al.emp_id = e.emp_id 
@@ -19,6 +25,7 @@ include __DIR__ . '/includes/header.php';
 include __DIR__ . '/includes/sidebar.php';
 ?>
 
+<!-- Thư viện Xuất Báo Cáo Sinh Trắc Học Chi Tiết (html2pdf, Sample Assets & BiometricExporter) -->
 <script src="assets/js/html2pdf.bundle.min.js"></script>
 <script src="assets/js/sample_biometric_data.js?v=20261210"></script>
 <script src="assets/js/biometric_export.js?v=20261220"></script>
@@ -28,6 +35,7 @@ include __DIR__ . '/includes/sidebar.php';
 
     <div class="content-container">
 
+        <!-- Tiêu đề trang -->
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
                 <h3 class="fw-bold mb-1">Hệ Thống Tracking & Phân Tích Kỹ Thuật AI</h3>
@@ -36,7 +44,7 @@ include __DIR__ . '/includes/sidebar.php';
                     <span class="badge <?= iris_pipeline_images_enabled() ? 'bg-success' : 'bg-secondary' ?>">Lưu ảnh pipeline: <?= iris_pipeline_images_enabled() ? 'ĐANG BẬT' : 'ĐÃ TẮT' ?></span>
                     <button type="submit" class="btn btn-sm btn-outline-secondary"><?= iris_pipeline_images_enabled() ? 'Tắt lưu ảnh' : 'Bật lưu ảnh' ?></button>
                 </form>
-                <p class="text-secondary small mb-0 font-mono">Bóc tách toàn diện chuỗi xử lý: <?= htmlspecialchars(iris_model_info()['segmentation_label']) ?> ➔ Daugman ➔ <?= htmlspecialchars(iris_model_info()['embedding_label']) ?> ➔ Cosine</p>
+                <p class="text-secondary small mb-0 font-mono">Các bước xử lý ảnh mống mắt từ lúc chụp đến lúc so khớp</p>
             </div>
             <div class="d-flex gap-2">
                 <a href="kiosk.php" target="_blank" class="btn btn-cyber-primary">
@@ -45,6 +53,7 @@ include __DIR__ . '/includes/sidebar.php';
             </div>
         </div>
 
+        <!-- Bảng Dữ Liệu Thực Tế -->
         <div class="glass-card p-4">
             <div class="d-flex align-items-center justify-content-between mb-3">
                 <h5 class="fw-bold mb-0 text-dark">
@@ -153,6 +162,7 @@ include __DIR__ . '/includes/sidebar.php';
 
     </div>
 
+<!-- ================= MODAL HIỂN THỊ SƠ ĐỒ AI PIPELINE CHI TIẾT ================= -->
 <div class="modal fade" id="pipelineModal" tabindex="-1">
     <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content glass-modal">
@@ -177,6 +187,7 @@ include __DIR__ . '/includes/sidebar.php';
 
             <div class="modal-body p-4 bg-white">
                 
+                <!-- KHU VỰC DÀNH CHO PHIÊN ĐĂNG NHẬP ADMIN BẰNG MẬT KHẨU -->
                 <div id="adminPasswordSection" style="display: none;" class="p-2 mb-3">
                     <div class="d-flex align-items-center gap-3 mb-4 p-3 bg-light border rounded-3">
                         <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center" style="width: 54px; height: 54px; font-size: 1.4rem;">
@@ -220,10 +231,13 @@ include __DIR__ . '/includes/sidebar.php';
                     </div>
                 </div>
 
+                <!-- KHU VỰC LUỒNG XỬ LÝ SINH TRẮC HỌC MỐNG MẮT (BIOMETRIC PIPELINE) -->
                 <div id="biometricPipelineSection">
                     
+                    <!-- SƠ ĐỒ FLOWCHART 7 BƯỚC CÔNG NGHỆ CAO -->
                     <div class="flowchart-wrapper mb-4">
                         
+                        <!-- BƯỚC 1 -->
                         <div class="flow-step-node" id="stepNode1" onclick="showStepDetail(1)">
                             <div class="flow-step-icon"><i class="fas fa-camera"></i></div>
                             <div class="flow-step-num">BƯỚC 1</div>
@@ -231,6 +245,7 @@ include __DIR__ . '/includes/sidebar.php';
                         </div>
                         <div class="flow-arrow-divider"><i class="fas fa-angle-right"></i></div>
 
+                        <!-- BƯỚC 2 -->
                         <div class="flow-step-node" id="stepNode2" onclick="showStepDetail(2)">
                             <div class="flow-step-icon"><i class="fas fa-crop-simple"></i></div>
                             <div class="flow-step-num">BƯỚC 2</div>
@@ -238,6 +253,7 @@ include __DIR__ . '/includes/sidebar.php';
                         </div>
                         <div class="flow-arrow-divider"><i class="fas fa-angle-right"></i></div>
 
+                        <!-- BƯỚC 3 -->
                         <div class="flow-step-node" id="stepNode3" onclick="showStepDetail(3)">
                             <div class="flow-step-icon"><i class="fas fa-eye"></i></div>
                             <div class="flow-step-num">BƯỚC 3</div>
@@ -245,6 +261,7 @@ include __DIR__ . '/includes/sidebar.php';
                         </div>
                         <div class="flow-arrow-divider"><i class="fas fa-angle-right"></i></div>
 
+                        <!-- BƯỚC 4 -->
                         <div class="flow-step-node" id="stepNode4" onclick="showStepDetail(4)">
                             <div class="flow-step-icon"><i class="fas fa-border-all"></i></div>
                             <div class="flow-step-num">BƯỚC 4</div>
@@ -252,6 +269,7 @@ include __DIR__ . '/includes/sidebar.php';
                         </div>
                         <div class="flow-arrow-divider"><i class="fas fa-angle-right"></i></div>
 
+                        <!-- BƯỚC 5 -->
                         <div class="flow-step-node" id="stepNode5" onclick="showStepDetail(5)">
                             <div class="flow-step-icon"><i class="fas fa-brain"></i></div>
                             <div class="flow-step-num">BƯỚC 5</div>
@@ -259,6 +277,7 @@ include __DIR__ . '/includes/sidebar.php';
                         </div>
                         <div class="flow-arrow-divider"><i class="fas fa-angle-right"></i></div>
 
+                        <!-- BƯỚC 6 -->
                         <div class="flow-step-node" id="stepNode6" onclick="showStepDetail(6)">
                             <div class="flow-step-icon"><i class="fas fa-check-double"></i></div>
                             <div class="flow-step-num">BƯỚC 6</div>
@@ -266,6 +285,7 @@ include __DIR__ . '/includes/sidebar.php';
                         </div>
                         <div class="flow-arrow-divider"><i class="fas fa-angle-right"></i></div>
 
+                        <!-- BƯỚC 7 -->
                         <div class="flow-step-node node-special" id="stepNode7" onclick="showStepDetail(7)">
                             <div class="flow-step-icon"><i class="fas fa-shield-virus"></i></div>
                             <div class="flow-step-num">BƯỚC 7</div>
@@ -274,6 +294,7 @@ include __DIR__ . '/includes/sidebar.php';
 
                     </div>
 
+                    <!-- BẢNG THÔNG SỐ CHI TIẾT BƯỚC ĐANG CHỌN -->
                     <div class="glass-card p-4 mb-4" id="stepDetailCard" style="background: #f8fafc; border: 1px solid var(--border-light);">
                         <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
                             <h6 class="fw-bold mb-0 text-primary" id="stepDetailHeading">
@@ -282,9 +303,11 @@ include __DIR__ . '/includes/sidebar.php';
                             <span class="badge bg-primary bg-opacity-10 text-primary font-mono" id="stepTimeBadge">Thời gian: 0 ms</span>
                         </div>
                         <div id="stepDetailContent" class="text-dark small">
+                            <!-- Nội dung động cập nhật qua JS -->
                         </div>
                     </div>
 
+                    <!-- TOÀN BỘ SỐ LIỆU ĐO LƯỜNG TỔNG THỂ (GRID 4 THẺ) -->
                     <h6 class="fw-bold text-muted text-uppercase font-mono small mb-3">
                         <i class="fas fa-chart-simple text-primary me-1"></i> Các Chỉ Số Đo Lường Kỹ Thuật (Real Metrics)
                     </h6>
@@ -343,7 +366,7 @@ include __DIR__ . '/includes/sidebar.php';
 </div>
 
 <script>
-
+    // Mô hình đang vận hành (manifest) - dùng khi nhật ký cũ chưa ghi tên backbone.
     const IRIS_MODEL = <?= json_encode(['embedding_label' => iris_model_info()['embedding_label'], 'embedding_dim' => iris_model_info()['embedding_dim'], 'threshold' => (float)iris_model_info()['threshold']], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
     function escapeHtml(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     let pModal = null;
@@ -355,21 +378,21 @@ include __DIR__ . '/includes/sidebar.php';
     });
 
     function openPipelineModal(logId, name, action, score, pipelineJsonStr, isPassword, aiReason) {
-        currentLogMeta = {
-            logId,
-            name,
-            action,
-            score: parseFloat(score) || 0,
-            isPassword: !!isPassword,
-            aiReason: aiReason || ''
+        currentLogMeta = { 
+            logId, 
+            name, 
+            action, 
+            score: parseFloat(score) || 0, 
+            isPassword: !!isPassword, 
+            aiReason: aiReason || '' 
         };
-
-        document.getElementById('modalPipelineTitle').innerHTML = isPassword
+        
+        document.getElementById('modalPipelineTitle').innerHTML = isPassword 
             ? `<i class="fas fa-shield-halved me-2"></i> Phiên Đăng Nhập Quản Trị Viên #${logId}`
             : `<i class="fas fa-diagram-project me-2"></i> Luồng Phân Tích AI Phiên #${logId}`;
 
         const isGranted = (action === 'ENTRY_GRANTED');
-
+        
         if (isPassword) {
             document.getElementById('modalPipelineSubtitle').innerHTML = `Nhân sự: <strong>${name}</strong> • Phương thức: <span class="badge bg-primary"><i class="fas fa-key me-1"></i> ADMIN MẬT KHẨU</span> (Truy Cập Hợp Lệ)`;
             document.getElementById('adminPasswordSection').style.display = 'block';
@@ -388,7 +411,8 @@ include __DIR__ . '/includes/sidebar.php';
             } catch (e) {
                 console.error("JSON parse error:", e);
             }
-
+            // Nhật ký cũ (trước khi sửa iris_pipeline_for_storage) lưu danh sách [x, y, r] thành {"0":..,"1":..,"images_stored":false}.
+            // Khôi phục thành mảng để giao diện không báo nhầm "không có số đo chi tiết".
             const restoreLists = (o) => {
                 if (!o || typeof o !== 'object') return o;
                 const keys = Object.keys(o).filter(k => k !== 'images_stored');
@@ -403,6 +427,8 @@ include __DIR__ . '/includes/sidebar.php';
 
             const samples = window.SAMPLE_BIOMETRIC_ASSETS || {};
 
+            // Nhật ký không có chi tiết pipeline (bị từ chối sớm, nhật ký cũ...): KHÔNG tự điền số mẫu,
+            // chỉ hiển thị thông tin thật đã ghi nhận.
             let notice = document.getElementById('pipelineMissingNotice');
             if (!notice) {
                 notice = document.createElement('div');
@@ -421,7 +447,7 @@ include __DIR__ . '/includes/sidebar.php';
                 pModal.show();
                 return;
             }
-
+            // Ảnh được lưu thành tệp (pipeline_image.php): tải về trước rồi mới dựng giao diện.
             BiometricExporter.hydrateImages(p).then(() => { renderPipelineBody(p, score); pModal.show(); });
             return;
         }
@@ -429,6 +455,7 @@ include __DIR__ . '/includes/sidebar.php';
         pModal.show();
     }
 
+    // Dựng phần thân của modal luồng phân tích (p đã có ảnh dạng data URI).
     function renderPipelineBody(p, score) {
         const samples = window.SAMPLE_BIOMETRIC_ASSETS || {};
         p.segmentation.crop_img = p.segmentation.crop_img || samples.crop;
@@ -440,6 +467,7 @@ include __DIR__ . '/includes/sidebar.php';
 
         currentPipelineData = p;
 
+        // Điền Grid 4 Metric Cards
         document.getElementById('metricPupilRadius').innerText = `${p.segmentation.pupil[2]} px`;
         document.getElementById('metricPupilCenter').innerText = `Tâm: (X: ${p.segmentation.pupil[0]}, Y: ${p.segmentation.pupil[1]})`;
         document.getElementById('metricIrisRadius').innerText = `${p.segmentation.iris[2]} px`;
@@ -449,11 +477,13 @@ include __DIR__ . '/includes/sidebar.php';
         document.getElementById('metricCosineScore').innerText = p.matching.best_score > 0 ? p.matching.best_score.toFixed(4) : '—';
         document.getElementById('metricThresholdInfo').innerText = `Ngưỡng: ≥ ${p.matching.threshold.toFixed(4)}`;
 
+        // Highlight nút trạng thái
         for (let i = 1; i <= 7; i++) {
             const node = document.getElementById(`stepNode${i}`);
             if (node) node.classList.add('node-success');
         }
 
+        // Mặc định hiển thị Bước 6 (So sánh đối chiếu trực quan) hoặc Bước 3
         showStepDetail(6);
     }
 
@@ -462,7 +492,7 @@ include __DIR__ . '/includes/sidebar.php';
             node.style.borderColor = '';
             node.style.transform = '';
         });
-
+        
         const activeNode = document.getElementById(`stepNode${step}`);
         if (activeNode) {
             activeNode.style.borderColor = 'var(--color-primary)';
@@ -632,6 +662,7 @@ include __DIR__ . '/includes/sidebar.php';
             content.innerHTML = `
                 <div class="row g-4 align-items-center">
                     <div class="col-12">
+                        <!-- 1. Ảnh Mắt Thực Tế & Lưới Chiếu Tọa Độ Cực Daugman -->
                         <div class="position-relative border rounded-3 overflow-hidden bg-light text-center p-2 shadow-sm mb-3">
                             <canvas id="stepCanvasEye" width="720" height="380" class="w-100 d-block rounded" style="background:#0f172a;"></canvas>
                             <span class="position-absolute top-0 start-0 m-2 badge bg-primary text-white font-mono" style="font-size:0.7rem;">
@@ -639,6 +670,7 @@ include __DIR__ . '/includes/sidebar.php';
                             </span>
                         </div>
 
+                        <!-- 2. Dải Mống Mắt Trải Phẳng (Rubber Sheet Polar Strip) -->
                         <div class="position-relative border rounded-3 overflow-hidden bg-light text-center p-2 shadow-sm">
                             <div class="d-flex align-items-center justify-content-between mb-1 px-1">
                                 <span class="small font-mono fw-bold text-primary" style="font-size:0.75rem;">
@@ -806,8 +838,8 @@ include __DIR__ . '/includes/sidebar.php';
                                         </div>
                                     </div>
                                     <div class="text-muted small mt-2">
-                                        ${isGranted
-                                            ? `Định danh nhân sự xác thực thành công: <strong>${currentLogMeta.name}</strong>. Cửa đã mở và kích hoạt tín hiệu rơ-le tiếp điểm.`
+                                        ${isGranted 
+                                            ? `Định danh nhân sự xác thực thành công: <strong>${currentLogMeta.name}</strong>. Cửa đã mở và kích hoạt tín hiệu rơ-le tiếp điểm.` 
                                             : `Điểm cosine ${match.best_score.toFixed(4)}, ngưỡng ${match.threshold.toFixed(4)}. Lượt quét không được cấp quyền, cửa giữ khóa.`}
                                     </div>
                                 </div>
@@ -867,6 +899,10 @@ include __DIR__ . '/includes/sidebar.php';
         }
     }
 
+    // ==========================================
+    // CÁC HÀM VẼ ẢNH CẮT LỚP TRỰC QUAN (VISUAL SLICE GENERATORS)
+    // ==========================================
+
     function drawStep1(p) {
         const c = document.getElementById('stepCanvas');
         if (!c) return;
@@ -882,6 +918,7 @@ include __DIR__ . '/includes/sidebar.php';
                 ctx.clearRect(0, 0, w, h);
                 ctx.drawImage(img, 0, 0, w, h);
 
+                // Khung ngắm Camera WebRTC HUD
                 ctx.strokeStyle = '#2563eb';
                 ctx.lineWidth = 1.5;
                 ctx.strokeRect(6, 6, w - 12, h - 12);
@@ -924,6 +961,7 @@ include __DIR__ . '/includes/sidebar.php';
                 ctx.clearRect(0, 0, w, h);
                 ctx.drawImage(img, 0, 0, w, h);
 
+                // Viền ROI và tâm ngắm
                 ctx.strokeStyle = '#2563eb';
                 ctx.lineWidth = 2;
                 ctx.strokeRect(4, 4, w - 8, h - 8);
@@ -981,11 +1019,12 @@ include __DIR__ . '/includes/sidebar.php';
         if (!cEye && !cStrip) return;
 
         const samples = window.SAMPLE_BIOMETRIC_ASSETS || {};
-        const eyeSrc = (p.segmentation && p.segmentation.hough_img)
-            ? p.segmentation.hough_img
+        const eyeSrc = (p.segmentation && p.segmentation.hough_img) 
+            ? p.segmentation.hough_img 
             : ((p.segmentation && p.segmentation.crop_img) ? p.segmentation.crop_img : samples.hough);
         const stripSrc = (p.normalization && p.normalization.strip_img) ? p.normalization.strip_img : samples.strip;
 
+        // 1. Vẽ Ảnh mắt cùng Lưới chiếu Daugman
         if (cEye && eyeSrc) {
             const ctxEye = cEye.getContext('2d');
             const wE = cEye.width, hE = cEye.height;
@@ -994,15 +1033,17 @@ include __DIR__ . '/includes/sidebar.php';
                 ctxEye.clearRect(0, 0, wE, hE);
                 ctxEye.drawImage(imgEye, 0, 0, wE, hE);
 
+                // Tọa độ tâm và bán kính quy đổi theo canvas
                 const ph = p.segmentation && p.segmentation.pupil_hd, ih = p.segmentation && p.segmentation.iris_hd;
-                if (!ph || !ih) { return; }
+                if (!ph || !ih) { return; }       // lượt quét cũ không có toạ độ thật: chỉ hiện ảnh, không vẽ lưới giả
                 const sx = wE / 256, sy = hE / 256;
                 const cx = ph[0] * sx;
                 const cy = ph[1] * sy;
                 const rp = ph[2] * sx;
                 const ri = ih[2] * sx;
 
-                ctxEye.strokeStyle = 'rgba(234, 179, 8, 0.7)';
+                // Vẽ các tia quét góc cực Daugman (Polar Radial Rays)
+                ctxEye.strokeStyle = 'rgba(234, 179, 8, 0.7)'; // Vàng huỳnh quang
                 ctxEye.lineWidth = 1.2;
                 for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 8) {
                     const x1 = cx + Math.cos(angle) * rp;
@@ -1015,7 +1056,8 @@ include __DIR__ . '/includes/sidebar.php';
                     ctxEye.stroke();
                 }
 
-                ctxEye.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+                // Vẽ các vành tròn nội suy bán kính r in [0, 1]
+                ctxEye.strokeStyle = 'rgba(56, 189, 248, 0.5)'; // Cyan
                 ctxEye.setLineDash([3, 3]);
                 for (let step = 0.25; step <= 0.75; step += 0.25) {
                     const rMid = rp + (ri - rp) * step;
@@ -1023,8 +1065,9 @@ include __DIR__ . '/includes/sidebar.php';
                     ctxEye.arc(cx, cy, rMid, 0, Math.PI * 2);
                     ctxEye.stroke();
                 }
-                ctxEye.setLineDash([]);
+                ctxEye.setLineDash([]); // Reset dash
 
+                // Vòng tròn đồng tử (xanh lá) & viền mống mắt (xanh dương)
                 ctxEye.strokeStyle = '#10b981';
                 ctxEye.lineWidth = 2;
                 ctxEye.beginPath(); ctxEye.arc(cx, cy, rp, 0, Math.PI * 2); ctxEye.stroke();
@@ -1033,6 +1076,7 @@ include __DIR__ . '/includes/sidebar.php';
                 ctxEye.lineWidth = 2;
                 ctxEye.beginPath(); ctxEye.arc(cx, cy, ri, 0, Math.PI * 2); ctxEye.stroke();
 
+                // Nhãn góc chiếu
                 ctxEye.fillStyle = '#f8fafc';
                 ctxEye.font = `bold ${Math.round(wE / 40)}px monospace`;
                 ctxEye.fillText('θ=0°', cx + ri + 4, cy + 3);
@@ -1050,6 +1094,7 @@ include __DIR__ . '/includes/sidebar.php';
             if (imgEye.complete) { imgEye.onload(); }
         }
 
+        // 2. Vẽ Dải mống mắt đã duỗi phẳng
         if (cStrip && stripSrc) {
             const ctxStrip = cStrip.getContext('2d');
             const wS = cStrip.width, hS = cStrip.height;
@@ -1058,6 +1103,7 @@ include __DIR__ . '/includes/sidebar.php';
                 ctxStrip.clearRect(0, 0, wS, hS);
                 ctxStrip.drawImage(imgStrip, 0, 0, wS, hS);
 
+                // Vạch chia góc tương ứng
                 ctxStrip.strokeStyle = 'rgba(37, 99, 235, 0.45)';
                 ctxStrip.lineWidth = 1;
                 for (let x = 0; x <= wS; x += wS / 8) {
@@ -1080,7 +1126,7 @@ include __DIR__ . '/includes/sidebar.php';
         if (!c) return;
         const ctx = c.getContext('2d');
         const w = c.width, h = c.height;
-        const u = w / 1024;
+        const u = w / 1024;                       // hệ số tỉ lệ cho chữ/nét
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, w, h);
 
@@ -1096,7 +1142,7 @@ include __DIR__ . '/includes/sidebar.php';
         const top = 46 * u, bottom = 34 * u, left = 14 * u, right = 14 * u;
         const plotW = w - left - right, plotH = h - top - bottom;
         const bw = plotW / bins.length;
-
+        // lưới ngang
         ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1; ctx.fillStyle = '#94a3b8';
         ctx.font = `${Math.round(11 * u)}px monospace`;
         for (let g = 0; g <= 4; g++) {
@@ -1125,7 +1171,7 @@ include __DIR__ . '/includes/sidebar.php';
 
         const samples = window.SAMPLE_BIOMETRIC_ASSETS || {};
         const stripSrc = (p.normalization && p.normalization.strip_img) ? p.normalization.strip_img : samples.strip;
-        const dbSrc = (p.matching && p.matching.template_strip) || null;
+        const dbSrc = (p.matching && p.matching.template_strip) || null;   // CSDL chỉ lưu mã IrisCode, không lưu ảnh
 
         if (stripSrc) {
             const imgScan = new Image();
@@ -1196,6 +1242,7 @@ include __DIR__ . '/includes/sidebar.php';
         img.src = src;
     }
 
+    // 4. HÀM XUẤT BÁO CÁO PDF VÀ WORD CHI TIẾT CHO PHIÊN ĐANG CHỌN
     function exportCurrentDetailedPDF() {
         if (!currentLogMeta || !currentLogMeta.logId) return;
         const data = {

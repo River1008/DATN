@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/includes/two_step.php';
+/**
+ * TRẠM KIOSK KIỂM SOÁT CỬA RA VÀO (PHIÊN BẢN CHUYÊN NGHIỆP v3.0)
+ * Giao diện Dark Slate Chuẩn An Ninh Phòng Lab • Tự Động Bắt Điểm Mắt 60 FPS
+ */
 require_once __DIR__ . '/includes/http_security.php';
 iris_send_security_headers();
 iris_session_start();
@@ -8,6 +12,7 @@ require_once __DIR__ . '/auth_guard.php';
 
 $currentUser = current_user();
 
+// Lấy danh sách phòng lab từ CSDL
 $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <!DOCTYPE html>
@@ -17,12 +22,17 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Trạm Kiosk Kiểm Soát Cửa - Iris Biometric Terminal</title>
     
+    <!-- Bootstrap 5.3.2 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6.5.1 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts: Inter & IBM Plex Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- SweetAlert2 -->
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <!-- Design System Global -->
     <link href="assets/css/style.css" rel="stylesheet">
 
     <style>
@@ -182,7 +192,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
             padding: 1.25rem;
         }
 
-        
+        /* Door Status Banner */
         .door-status-banner {
             padding: 1.25rem 1.5rem;
             border-radius: 16px;
@@ -268,10 +278,63 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
             70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
             100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
         }
+
+        /* Ô nhập mã: giữ nền tối và chữ sáng cả khi đang gõ (style.css đặt nền trắng khi focus) */
+        .form-control.form-select-dark,
+        .form-control.form-select-dark:focus,
+        .form-control.form-select-dark:-webkit-autofill {
+            background: rgba(15, 23, 42, 0.92) !important;
+            color: #f8fafc !important;
+            -webkit-text-fill-color: #f8fafc !important;
+            caret-color: #f8fafc;
+            font-size: 1.15rem;
+            letter-spacing: 0.08em;
+            font-weight: 600;
+        }
+        .form-control.form-select-dark::placeholder { color: #64748b !important; font-weight: 400; letter-spacing: 0; }
+        .form-control.form-select-dark:focus { border-color: #38bdf8 !important; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25) !important; }
+
+        /* Hướng dẫn khoảng cách (face_guide.js) */
+        .distance-chip { position: absolute; top: 54px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: .75rem;
+            padding: .5rem 1.1rem .5rem .6rem; background: rgba(15,23,42,.78); backdrop-filter: blur(10px); border: 1.5px solid rgba(255,255,255,.22);
+            border-radius: 9999px; color: #f8fafc; max-width: min(80%, 520px); transition: border-color .2s ease; }
+        .distance-chip > i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #475569; flex: none; }
+        .distance-chip .chip-title { font-weight: 700; font-size: .95rem; line-height: 1.2; }
+        .distance-chip .chip-sub { font-size: .78rem; color: #cbd5e1; line-height: 1.25; }
+        .distance-chip .chip-sub:empty { display: none; }
+        .distance-chip[data-state="far"] { border-color: #ef4444; } .distance-chip[data-state="far"] > i { background: #ef4444; }
+        .distance-chip[data-state="near"], .distance-chip[data-state="close"] { border-color: #f59e0b; }
+        .distance-chip[data-state="near"] > i, .distance-chip[data-state="close"] > i { background: #f59e0b; }
+        .distance-chip[data-state="ideal"] { border-color: #10b981; } .distance-chip[data-state="ideal"] > i { background: #10b981; }
+        .distance-chip[data-state="far"] > i, .distance-chip[data-state="near"] > i { animation: nudge-down 1.1s ease-in-out infinite; }
+        .distance-chip[data-state="close"] > i { animation: nudge-up 1.1s ease-in-out infinite; }
+        @keyframes nudge-down { 50% { transform: translateY(3px); } }
+        @keyframes nudge-up { 50% { transform: translateY(-3px); } }
+        .distance-gauge { position: absolute; right: 12px; top: 112px; bottom: 74px; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 6px;
+            color: #e2e8f0; font-size: .7rem; font-weight: 700; text-transform: uppercase; }
+        .gauge-track { position: relative; flex: 1; width: 14px; border-radius: 9999px; overflow: hidden; display: flex; flex-direction: column-reverse;
+            background: rgba(15,23,42,.6); border: 1px solid rgba(255,255,255,.25); }
+        .gauge-track .zone { display: block; width: 100%; opacity: .6; }
+        .gauge-track .zone-far { flex: 35; background: #ef4444; } .gauge-track .zone-near { flex: 15; background: #f59e0b; }
+        .gauge-track .zone-ideal { flex: 35; background: #10b981; opacity: .95; } .gauge-track .zone-close { flex: 15; background: #f59e0b; }
+        .gauge-marker { position: absolute; left: -5px; right: -5px; height: 6px; border-radius: 3px; background: #fff;
+            box-shadow: 0 0 0 2px rgba(15,23,42,.8), 0 0 10px rgba(255,255,255,.8); transform: translateY(50%); transition: bottom .25s ease; }
+        #kioskViewportBox[data-scanning="1"] .distance-chip, #kioskViewportBox[data-scanning="1"] .distance-gauge { display: none; }
+
+        /* Thanh tiến độ chụp mống mắt: 4 ảnh đạt yêu cầu */
+        .ir-progress { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 8; display: none; width: min(86%, 430px);
+            padding: .55rem .8rem .65rem; background: rgba(15,23,42,.82); backdrop-filter: blur(10px); border: 1.5px solid rgba(56,189,248,.5); border-radius: 14px; color: #f8fafc; }
+        .ir-progress.show { display: block; }
+        .ir-progress .ir-title { font-size: .82rem; font-weight: 700; display: flex; justify-content: space-between; margin-bottom: .4rem; }
+        .ir-progress .ir-seg-row { display: flex; gap: 6px; }
+        .ir-progress .ir-seg { flex: 1; height: 22px; border-radius: 6px; background: rgba(148,163,184,.25); display: grid; place-items: center;
+            font-size: .72rem; font-weight: 700; color: #94a3b8; transition: background .2s ease, color .2s ease; }
+        .ir-progress .ir-seg.on { background: #10b981; color: #fff; }
     </style>
 </head>
 <body>
 
+    <!-- Kiosk Top Navigation Bar -->
     <header class="kiosk-navbar">
         <div class="d-flex align-items-center gap-3">
             <div class="brand-badge">
@@ -305,14 +368,17 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
         </div>
     </header>
 
+    <!-- Main Content Area -->
     <main class="kiosk-main">
         <div class="kiosk-panel">
             <div class="row g-4 align-items-center">
                 
+                <!-- Left: Scanner Viewport (Col 7) -->
                 <div class="col-lg-7">
                     <div class="camera-viewport" id="kioskViewportBox">
                         <video id="kioskVideo" autoplay playsinline muted data-eye-inspection="<?= htmlspecialchars(API_BASE_URL . '/inspect', ENT_QUOTES, 'UTF-8') ?>"></video>
                         <canvas id="kioskOverlayCanvas" class="overlay-canvas"></canvas>
+                        <canvas id="kioskGuideCanvas" class="overlay-canvas"></canvas>
                         <canvas id="kioskCanvas" style="display: none;"></canvas>
 
                         <div class="cam-badge-top-left">
@@ -326,26 +392,45 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                             </span>
                         </div>
 
+                        <div class="distance-chip" id="distanceChip" data-state="none" role="status" aria-live="polite">
+                            <i class="fas fa-user"></i>
+                            <div>
+                                <div class="chip-title">Đưa khuôn mặt vào khung</div>
+                                <div class="chip-sub">Đứng trước camera, nhìn thẳng, thấy đủ cả hai mắt.</div>
+                            </div>
+                        </div>
+                        <div class="distance-gauge" id="distanceGauge" data-state="none" aria-hidden="true">
+                            <span>Gần</span>
+                            <div class="gauge-track">
+                                <span class="zone zone-close"></span><span class="zone zone-ideal"></span><span class="zone zone-near"></span><span class="zone zone-far"></span>
+                                <span class="gauge-marker"></span>
+                            </div>
+                            <span>Xa</span>
+                        </div>
+                        <div class="ir-progress" id="irProgress">
+                            <div class="ir-title"><span>Đưa camera hồng ngoại sát một mắt (khoảng 10 cm)</span><span id="irCount">0/4</span></div>
+                            <div class="ir-seg-row"><div class="ir-seg">1</div><div class="ir-seg">2</div><div class="ir-seg">3</div><div class="ir-seg">4</div></div>
+                        </div>
+
                         <div class="cam-status-pill" id="kioskStatusPill">
                             <i class="fas fa-user-clock text-info me-1"></i> Chờ người tiếp cận... (Đứng trước camera để mở cửa)
                         </div>
                     </div>
 
+                    <!-- Compact Camera Switcher -->
                     <div class="d-flex align-items-center justify-content-between mt-3 pt-2">
                         <div class="d-flex align-items-center gap-2" style="max-width: 320px;">
                             <i class="fas fa-video text-muted small"></i>
                             <select id="kioskCameraSelect" class="form-select form-select-sm form-select-dark"></select>
                         </div>
-
-                        <div class="small font-mono text-secondary">
-                            <i class="fas fa-microchip text-emerald me-1"></i> <?= htmlspecialchars(iris_model_info()['embedding_label']) ?> + Daugman 512x64
-                        </div>
                     </div>
                 </div>
 
+                <!-- Right: Door Status & Actions (Col 5) -->
                 <div class="col-lg-5">
                     <div class="d-flex flex-column gap-3 ps-lg-2">
                         
+                        <!-- Mã nhân viên: xác minh 1:1 (đề cương) -->
                         <div class="glass-panel">
                             <label for="employeeCode" class="form-label text-secondary small font-mono fw-bold mb-2">
                                 <i class="fas fa-id-badge text-cyan me-1"></i> MÃ NHÂN VIÊN (xác minh 1:1):
@@ -353,9 +438,10 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                             <input id="employeeCode" type="text" inputmode="numeric" autocomplete="off" maxlength="14"
                                    class="form-control form-select-dark" placeholder="Ví dụ: 12 hoặc EMP12">
                             <div class="small text-secondary mt-1">Nhập mã trước, sau đó nhìn vào camera. Hệ thống chỉ so mống mắt với mẫu của mã này.</div>
-                            <div id="methodPicker" class="mt-2"></div>
+                            <div id="methodPicker" class="mt-2" style="display:none"></div>
                         </div>
 
+                        <!-- Room Selection -->
                         <div class="glass-panel">
                             <label class="form-label text-secondary small font-mono fw-bold mb-2">
                                 <i class="fas fa-building text-cyan me-1"></i> PHÒNG THÍ NGHIỆM ĐIỀU KHIỂN:
@@ -369,6 +455,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                             </select>
                         </div>
 
+                        <!-- Live Door Status Banner -->
                         <div class="door-status-banner door-status-locked" id="doorBanner">
                             <div class="fs-2" id="doorIconBox">
                                 <i class="fas fa-lock text-rose" id="doorIcon"></i>
@@ -379,6 +466,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                             </div>
                         </div>
 
+                        <!-- Controls -->
                         <div class="glass-panel d-flex flex-column gap-2">
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <div class="d-flex align-items-center gap-2">
@@ -397,16 +485,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                             </button>
                         </div>
 
-                        <div class="p-3 rounded-3" style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-glass);">
-                            <div class="d-flex justify-content-between small text-secondary mb-1 font-mono">
-                                <span><i class="fas fa-shield-halved text-emerald me-1"></i> Chống giả mạo:</span>
-                                <span class="text-emerald">Moiré FFT + Purkinje 3D</span>
-                            </div>
-                            <div class="d-flex justify-content-between small text-secondary font-mono">
-                                <span><i class="fas fa-check text-cyan me-1"></i> Ngưỡng bảo mật:</span>
-                                <span class="text-cyan">$\ge$ 84.0% Centered Cosine</span>
-                            </div>
-                        </div>
+                        
 
                     </div>
                 </div>
@@ -415,17 +494,20 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
         </div>
     </main>
 
+    <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Biometric Scanner HUD Engine v3.0 -->
     <script src="assets/js/iris_scanner_hud.js"></script>
     <script src="assets/js/active_liveness.js?v=20261213-2"></script>
     <script src="assets/js/camera_picker.js?v=20261222"></script>
-    <script src="assets/js/two_step_scan.js?v=1"></script>
+    <script src="assets/js/two_step_scan.js?v=2"></script>
+    <script src="assets/js/face_guide.js?v=20261210"></script>
     <script>window.IRIS_TWO_STEP = <?= iris_two_step_required() ? 'true' : 'false' ?>; IrisCamera.preferRgb = window.IRIS_TWO_STEP;</script>
 
     <script src="assets/js/method_picker.js?v=20261222"></script>
 <script>if (window.IRIS_TWO_STEP) IrisMethod.force('iriscode');</script>
 <script>
-
+        // Clock
         function updateKioskClock() {
             const now = new Date();
             const timeStr = now.toTimeString().split(' ')[0];
@@ -445,6 +527,15 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
         const employeeCodeInput = document.getElementById('employeeCode');
         const employeeCode = () => employeeCodeInput.value.trim();
         const statusPill = document.getElementById('kioskStatusPill');
+        FaceGuide.init(document.getElementById('kioskGuideCanvas'), { isBusy: () => isScanning });
+        setInterval(() => { document.getElementById('kioskViewportBox').dataset.scanning = isScanning ? '1' : '0'; }, 150);
+        function irProgress(p) {
+            const box = document.getElementById('irProgress');
+            if (!p) { box.classList.remove('show'); return; }
+            box.classList.add('show');
+            box.querySelectorAll('.ir-seg').forEach((el, i) => el.classList.toggle('on', i < p.got));
+            document.getElementById('irCount').textContent = p.got + '/' + p.wanted;
+        }
         const doorBanner = document.getElementById('doorBanner');
         const doorIcon = document.getElementById('doorIcon');
         const doorTitle = document.getElementById('doorTitle');
@@ -471,6 +562,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
         let visionLoopTimer = null;
         let visionGeneration = 0;
 
+        // Initialize HUD v3.0
         const kioskHUD = new IrisScannerHUD(overlayCanvas, {
             primaryColor: '#38bdf8',
             lockColor: '#10b981',
@@ -489,6 +581,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
             if (currentStream) {
                 currentStream.getTracks().forEach(t => t.stop());
             }
+
 
             try {
                 const opened = await IrisCamera.open(deviceId);
@@ -526,6 +619,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
 
         cameraSelect.addEventListener('change', () => initCamera(cameraSelect.value));
 
+        // Gate scanning on the same server-side face/eye detector used for enrollment and verification.
         const visionCanvas = document.createElement('canvas');
         const visionCtx = visionCanvas.getContext('2d');
         let latestVision = { timestamp: 0, visionUnavailable: true };
@@ -571,6 +665,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                     method: 'POST', body: formData
                 }, 5000);
                 if (generation !== visionGeneration) return;
+                FaceGuide.update(result.guide);
                 const position = result.eye_position;
                 const isSteady = !!position && (!lastServerEye || Math.hypot(position.x - lastServerEye.x, position.y - lastServerEye.y) < 0.12);
                 if (position) lastServerEye = position;
@@ -590,6 +685,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
             } catch (error) {
                 if (generation !== visionGeneration) return;
                 latestVision = { timestamp: Date.now(), visionUnavailable: true };
+                FaceGuide.update(null);
                 console.error('AI eye inspection failed:', error);
             } finally {
                 if (generation === visionGeneration) {
@@ -701,6 +797,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                     statusPill.innerHTML = `<i class="fas fa-spinner fa-spin text-primary me-1"></i> Đang căn chỉnh mống mắt: <strong>${lockPercent}%</strong>... Nhìn thẳng`;
                 }
 
+                // Tự quét chỉ khi đã nhập mã nhân viên (xác minh 1:1).
                 if (lockPercent >= 100 && isAutoPresenceActive && !isScanning && employeeCode()) {
                     stableLockFrames = 0;
                     performScan();
@@ -743,9 +840,9 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                 let data;
                 if (window.IRIS_TWO_STEP) {
                     data = await IrisTwoStep.run(video, 'verify_process.php', () => { const form = new FormData(); form.append('lab_id', labSelect.value); form.append('employee_code', employeeCode()); form.append('method', IrisMethod.value()); return form; },
-                        scanController.signal, message => { statusPill.textContent = message; }, () => initCamera());
+                        scanController.signal, message => { statusPill.textContent = message; }, () => initCamera(), irProgress);
                 } else {
-
+                    // Kiểm tra người thật theo chuỗi khung hình rồi mới gửi đúng khung hình đã được cấp proof.
                     const verified = await IrisLiveness.captureVerified(video, scanController.signal, message => {
                         statusPill.textContent = message;
                     });
@@ -762,10 +859,11 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                 }
 
                 if (data.status === 'success' && data.door_status === 'UNLOCKED') {
-
+                    // TRƯỜNG HỢP 1: CÓ TRONG CSDL -> CẤP QUYỀN MỞ CỬA
                     scanResultVisible = true;
                     kioskHUD.setState('SUCCESS');
-
+                    
+                    // Unlock Door Banner
                     doorBanner.className = 'door-status-banner door-status-unlocked';
                     doorIcon.className = 'fas fa-door-open text-emerald';
                     doorTitle.textContent = `ĐƯỢC PHÉP VÀO • ${data.user_name || 'Nhân viên'}`;
@@ -783,19 +881,19 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
                     resultManualScanHtml = '<i class="fas fa-rotate-right me-1"></i> Quét lại';
 
                     if (data.status_code === 'EYES_CLOSED') {
-
+                        // TRƯỜNG HỢP 4: NHẮM MẮT -> CẢNH BÁO NHẮM MẮT
                         kioskHUD.setState('WARNING', 'NHẮM MẮT');
                         showLockedDoor('CẢNH BÁO: NHẮM MẮT', data.message || 'Phát hiện nhắm mắt. Vui lòng mở cả hai mắt để quét.');
                         statusPill.innerHTML = `<i class="fas fa-eye-slash text-warning me-1"></i> ${data.message || 'Phát hiện nhắm mắt. Vui lòng mở to mắt nhìn thẳng vào camera.'}`;
 
                     } else if (data.spoof_detected || data.status_code === 'SPOOF_DETECTED') {
-
+                        // TRƯỜNG HỢP 3: ẢNH TĨNH / GIẢ MẠO -> BÁO GIẢ MẠO NGAY
                         kioskHUD.setState('SPOOF', 'CẢNH BÁO GIẢ MẠO');
                         showLockedDoor('CẢNH BÁO GIẢ MẠO', data.message || 'Phát hiện ảnh tĩnh hoặc thiết bị hiển thị không phải người thật.');
                         statusPill.innerHTML = `<i class="fas fa-triangle-exclamation text-rose me-1"></i> ${data.message || 'CẢNH BÁO GIẢ MẠO: Phát hiện ảnh tĩnh / thiết bị hiển thị!'}`;
 
                     } else {
-
+                        // TRƯỜNG HỢP 2: KHÔNG CÓ TRONG CSDL -> BÁO NGƯỜI LẠ, CHẶN CỬA
                         kioskHUD.setState('STANDBY');
                         showLockedDoor('CHẶN TRUY CẬP: NGƯỜI LẠ', data.message || 'Khách lạ chưa đăng ký. Cửa khóa an toàn.');
                         statusPill.innerHTML = `<i class="fas fa-user-xmark text-rose me-1"></i> ${data.message || 'CHẶN TRUY CẬP: Khách lạ chưa đăng ký. Cửa khóa an toàn.'}`;
@@ -813,7 +911,7 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
             } finally {
                 isScanning = false;
                 scanController = null;
-                employeeCodeInput.value = '';
+                employeeCodeInput.value = '';   // kiosk dùng chung: người sau nhập mã của mình
                 btnManualScan.disabled = false;
                 btnManualScan.innerHTML = resultManualScanHtml || idleManualScanHtml;
             }
@@ -858,6 +956,6 @@ $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(
         window.addEventListener('DOMContentLoaded', () => {
             initCamera();
         });
-</script>
+    </script>
 </body>
 </html>

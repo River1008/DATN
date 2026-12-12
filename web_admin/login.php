@@ -1,11 +1,16 @@
 <?php
 require_once __DIR__ . '/includes/two_step.php';
+/**
+ * TRANG ĐĂNG NHẬP SINH TRẮC MỐNG MẮT (PHIÊN BẢN CHUYÊN NGHIỆP v3.0)
+ * Giao diện Dark Slate Chuẩn An Ninh Phòng Lab • Tự Động Bắt Điểm Mắt 60 FPS
+ */
 require_once __DIR__ . '/includes/http_security.php';
 iris_session_start();
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/auth_guard.php';
 
+// Nếu đã đăng nhập -> Điều hướng thông minh
 if (is_logged_in()) {
     if (is_admin()) {
         header('Location: dashboard.php');
@@ -17,16 +22,18 @@ if (is_logged_in()) {
 
 $error = null;
 
+// Xử lý đăng nhập bằng Mật khẩu (Dự phòng cho Quản trị viên)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'password_login') {
     require_once __DIR__ . '/includes/admin_auth.php';
     $username = trim($_POST['username'] ?? '');
     $password = (string)($_POST['password'] ?? '');
 
+    // Đề cương: không ghi cứng mật khẩu; kiểm tra bằng password_verify() trên bảng admin_users.
     $lockedFor = iris_login_locked_seconds($username);
     $adminRow = $lockedFor > 0 ? null : iris_admin_verify($pdo, $username, $password);
     if ($adminRow) {
         iris_login_clear_failures($username);
-        session_regenerate_id(true);
+        session_regenerate_id(true);   // chống cố định phiên (session fixation)
         $_SESSION['admin_logged_in'] = true;
         $_SESSION['logged_in']       = true;
         $_SESSION['user_id']         = 'ADMIN_MASTER';
@@ -39,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $_SESSION['login_time']      = date('H:i:s d/m/Y');
 
         try {
+            // Nhật ký kiểm toán: gắn với nhân viên liên kết tài khoản admin (nếu có), không đoán ID.
             $stmt = $pdo->prepare("INSERT INTO access_logs (emp_id, lab_id, action, confidence_score, ai_reason, match_method) VALUES (?, 1, 'ENTRY_GRANTED', 100.0, ?, 'PASSWORD')");
             $stmt->execute([$adminRow['emp_id'] ?: null, 'ĐĂNG NHẬP QUẢN TRỊ BẰNG MẬT KHẨU [' . $adminRow['username'] . ']']);
         } catch (Exception $e) {}
@@ -62,12 +70,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cổng Xác Thực Mống Mắt Sinh Trắc Học - Iris Lab Security</title>
     
+    <!-- Bootstrap 5.3.2 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6.5.1 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts: Inter & IBM Plex Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- SweetAlert2 -->
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <!-- Design System Global -->
     <link href="assets/css/style.css" rel="stylesheet">
 
     <style>
@@ -111,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             transition: all 0.3s ease;
         }
 
-        
+        /* Top Bar */
         .terminal-header {
             padding: 1.2rem 2rem;
             background: #ffffff;
@@ -136,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             font-size: 1.2rem;
         }
 
-        
+        /* Nav Pills */
         .mode-tabs {
             display: inline-flex;
             background: #f1f5f9;
@@ -171,7 +184,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
         }
 
-        
+        /* Camera Box */
         .camera-viewport {
             position: relative;
             background: #0f172a;
@@ -204,7 +217,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             z-index: 5;
         }
 
-        
+        /* Badges over camera */
         .cam-badge-top-left {
             position: absolute;
             top: 14px;
@@ -255,7 +268,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             transition: all 0.25s ease;
         }
 
-        
+        /* Glass Panels */
         .glass-panel {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
@@ -269,7 +282,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             background: #f1f5f9;
         }
 
-        
+        /* Custom Form Controls */
         .form-select-dark, .form-control-dark {
             background: #ffffff !important;
             border: 1px solid #cbd5e1 !important;
@@ -327,7 +340,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             border-color: #94a3b8;
         }
 
-        
+        /* Pulse Animation */
         .pulse-dot {
             width: 8px;
             height: 8px;
@@ -343,7 +356,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
         }
 
-        
+        /* Metric progress bar */
         .progress-thin {
             height: 6px;
             background: #e2e8f0;
@@ -363,6 +376,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 <div class="login-page-container">
     <div class="terminal-panel">
 
+        <!-- Top Header Navigation -->
         <header class="terminal-header">
             <div class="d-flex align-items-center gap-3">
                 <div class="brand-badge">
@@ -377,6 +391,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 </div>
             </div>
 
+            <!-- Controls & Mode Selector -->
             <div class="d-flex align-items-center gap-3">
                 <div class="d-none d-lg-flex align-items-center gap-2 px-3 py-1 rounded-pill" style="background: #f1f5f9; border: 1px solid #e2e8f0;">
                     <span class="pulse-dot"></span>
@@ -396,11 +411,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             </div>
         </header>
 
+        <!-- Main Body -->
         <div class="p-4 p-lg-5">
             
+            <!-- VIEW 1: QUÉT KHUÔN MẶT + MỐNG MẮT -->
             <div id="viewIrisMode">
                 <div class="row g-4">
 
+                    <!-- Trái: camera toàn mặt, thước khoảng cách -->
                     <div class="col-lg-7">
                         <div class="camera-viewport scan-stage" id="cameraViewportBox">
                             <video id="webcam" autoplay playsinline muted data-eye-inspection="<?= htmlspecialchars(API_BASE_URL . '/inspect', ENT_QUOTES, 'UTF-8') ?>"></video>
@@ -419,6 +437,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                                 </span>
                             </div>
 
+                            <!-- Gợi ý khoảng cách: đổi màu và mũi tên theo vị trí thật của khuôn mặt -->
                             <div class="distance-chip" id="distanceChip" data-state="none" role="status" aria-live="polite">
                                 <i class="fas fa-user"></i>
                                 <div>
@@ -427,6 +446,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                                 </div>
                             </div>
 
+                            <!-- Thước khoảng cách: vạch trắng là vị trí khuôn mặt hiện tại -->
                             <div class="distance-gauge" id="distanceGauge" data-state="none" aria-hidden="true">
                                 <span>Gần</span>
                                 <div class="gauge-track">
@@ -458,6 +478,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                         </div>
                     </div>
 
+                    <!-- Phải: ba bước rõ ràng -->
                     <div class="col-lg-5">
                         <div class="step-card">
                             <div class="d-flex align-items-center justify-content-between mb-3">
@@ -520,6 +541,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 </div>
             </div>
 
+            <!-- VIEW 2: ĐĂNG NHẬP MẬT KHẨU QUẢN TRỊ VIÊN -->
             <div id="viewPasswordMode" style="display: none;">
                 <div class="row justify-content-center py-4">
                     <div class="col-md-7 col-lg-5">
@@ -582,10 +604,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
         </div>
 
+        <!-- Terminal Footer -->
         <footer class="terminal-header border-top border-bottom-0 py-3 text-secondary small font-mono">
             <div class="d-flex align-items-center gap-2">
                 <i class="fas fa-shield-halved text-emerald"></i>
-                <span>Giao thức: <strong class="text-dark"><?= htmlspecialchars(iris_model_summary()) ?></strong></span>
+                <span>Xác thực hai bước: khuôn mặt, rồi mống mắt</span>
             </div>
             <div>
                 <span>Bản quyền © 2026 Iris Biometric Access System. Bảo mật sinh trắc học cấp độ cao.</span>
@@ -595,7 +618,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     </div>
 </div>
 
+<!-- SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<!-- Biometric Scanner HUD Engine v3.0 -->
 <script src="assets/js/iris_scanner_hud.js"></script>
 <script src="assets/js/face_guide.js?v=20261210"></script>
 <script src="assets/js/active_liveness.js?v=20261213-2"></script>
@@ -606,7 +631,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 <script src="assets/js/method_picker.js?v=20261222"></script>
 <script>if (window.IRIS_TWO_STEP) IrisMethod.force('iriscode');</script>
 <script>
-
+    // Digital Clock
     function updateClock() {
         const now = new Date();
         const timeStr = now.toTimeString().split(' ')[0];
@@ -616,6 +641,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     setInterval(updateClock, 1000);
     updateClock();
 
+    // Mode Switcher (Iris vs Password)
     function switchLoginMode(mode) {
         const viewIris = document.getElementById('viewIrisMode');
         const viewPassword = document.getElementById('viewPasswordMode');
@@ -639,6 +665,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
     }
 
+    // Toggle Password Visibility
     function togglePasswordVisibility() {
         const input = document.getElementById('inputAdminPassword');
         const icon = document.getElementById('togglePasswordIcon');
@@ -651,6 +678,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
     }
 
+    // Camera & Biometrics Variables
     const video = document.getElementById('webcam');
     const eyeInspectionUrl = video.dataset.eyeInspection;
     const overlayCanvas = document.getElementById('eyeOverlayCanvas');
@@ -673,13 +701,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     let autoNeedsClear = false;
     let scanResultVisible = false;
     let stableLockFrames = 0;
-    const REQUIRED_STABLE_FRAMES = 5;
+    const REQUIRED_STABLE_FRAMES = 5; // ~0.4s phản hồi siêu tốc, không bị trễ
     let consecutiveEmptyFrames = 0;
     let lastTrackPos = { x: 0, y: 0 };
     let smoothEyeX = 0, smoothEyeY = 0;
     let visionLoopTimer = null;
     let visionGeneration = 0;
 
+    // Initialize HUD v3.5
     const irisHUD = new IrisScannerHUD(overlayCanvas, {
         primaryColor: '#2563eb',
         focusColor: '#3b82f6',
@@ -690,6 +719,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         soundEnabled: true
     });
 
+    // Khung khuôn mặt + thước khoảng cách (face_guide.js)
     FaceGuide.init(document.getElementById('faceGuideCanvas'), { isBusy: () => isVerifying });
     const stepEls = [1, 2, 3].map(n => document.getElementById('step' + n));
     function updateSteps() {
@@ -709,6 +739,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     employeeCodeInput.addEventListener('input', updateSteps);
     setInterval(updateSteps, 400);
 
+    // 1. Khởi động Camera
+    // Camera chỉ bật khi đang ở tab mống mắt VÀ mã nhân viên đúng (có mẫu mống mắt, không bị khóa).
     let passwordMode = false, cameraStarting = false, cameraTimer = null;
     let verifiedCode = null, rejectedCode = null, rejectedMessage = '';
     const cameraWanted = () => !passwordMode && verifiedCode !== null && verifiedCode === employeeCode();
@@ -723,7 +755,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         if (passwordMode) return;
         cameraHint('fa-keyboard', 'Nhập mã nhân viên để bật camera.');
         const code = employeeCode();
-        if (code) cameraTimer = setTimeout(() => checkCode(code), 700);
+        if (code) cameraTimer = setTimeout(() => checkCode(code), 700); // đợi gõ xong mã
     }
     async function checkCode(code) {
         let data;
@@ -734,7 +766,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         } catch (e) {
             data = { ok: false, message: 'Không kiểm tra được mã nhân viên.' };
         }
-        if (passwordMode || code !== employeeCode()) return;
+        if (passwordMode || code !== employeeCode()) return; // mã đã đổi trong lúc chờ
         if (data.ok) {
             verifiedCode = code;
             rejectedCode = null;
@@ -771,10 +803,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             currentStream.getTracks().forEach(t => t.stop());
         }
 
+
         cameraStarting = true;
         try {
             const opened = await IrisCamera.open(deviceId);
-
+            // Trong lúc đang mở, mã có thể đã bị xóa hoặc đã sang tab mật khẩu.
             if (!cameraWanted()) { opened.stream.getTracks().forEach(t => t.stop()); currentStream = null; return; }
             currentStream = opened.stream;
             IrisCamera.fill(cameraSelect, opened.devices, opened.deviceId);
@@ -812,6 +845,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
     cameraSelect.addEventListener('change', () => { if (cameraWanted()) initCamera(cameraSelect.value); });
 
+    // 2. Thị Giác Máy Tính Nội Bộ (Client-side Vision Telemetry - 5 Edge Cases)
+    // Gate every scan using server-side face and eye detections.
     const visionCanvas = document.createElement('canvas');
     const visionCtx = visionCanvas.getContext('2d');
     let latestVision = { timestamp: 0, visionUnavailable: true };
@@ -906,6 +941,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             return;
         }
 
+        // TRƯỜNG HỢP 1: KHÔNG CÓ NGƯỜI (PHÒNG TRỐNG / TƯỜNG TRẮNG)
         if (!vision.hasPerson) {
             consecutiveEmptyFrames++;
             if (consecutiveEmptyFrames >= 2) {
@@ -932,6 +968,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         consecutiveEmptyFrames = 0;
         if (scanResultVisible && !autoNeedsClear) scanResultVisible = false;
 
+        // TRƯỜNG HỢP 2: BÀN TAY CHE MẮT HOẶC NHẮM MẮT
         if (vision.isHandCovered || !vision.isOpenEye || !vision.eyePos) {
             stableLockFrames = Math.max(0, stableLockFrames - 2);
             irisHUD.setLockProgress(0);
@@ -960,6 +997,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             return;
         }
 
+        // TRƯỜNG HỢP 3: CÓ NGƯỜI & MẮT MỞ HỢP LỆ -> BẮT ĐIỂM VÀ CĂN CHỈNH TỰ ĐỘNG
         if (smoothEyeX === 0) {
             smoothEyeX = vision.eyePos.x;
             smoothEyeY = vision.eyePos.y;
@@ -984,6 +1022,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             presenceBadge.innerHTML = '<i class="fas fa-eye me-1"></i> Mắt hợp lệ';
         }
 
+        // Chưa đúng khoảng cách thì chưa căn chỉnh/khoá tự động (vẫn bấm Quét ngay được).
         const dist = FaceGuide.distanceState();
         if (dist.known && !dist.ok) {
             stableLockFrames = 0;
@@ -1012,6 +1051,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 statusPill.innerHTML = `<i class="fas fa-spinner fa-spin text-primary me-1"></i> Đang căn chỉnh mống mắt: <strong>${lockPercent}%</strong>... Nhìn thẳng`;
             }
 
+            // Tự động chụp & xác thực khi đạt 100% (chỉ mất ~0.4s)
             if (lockPercent >= 100 && autoScanSwitch.checked && !isVerifying && employeeCode()) {
                 stableLockFrames = 0;
                 captureAndVerify();
@@ -1036,6 +1076,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
     }
 
+    // 3. Chụp Ảnh & Xác Thực Sinh Trắc Mống Mắt (Xử lý tức thì < 0.3s)
     async function captureAndVerify() {
         if (isVerifying) return;
         if (!employeeCode()) {
@@ -1077,7 +1118,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                     scanController.signal, message => { statusPill.textContent = message; FaceGuide.setBanner(message); }, () => initCamera());
                 FaceGuide.setBanner('');
             } else {
-
+                // Kiểm tra người thật theo chuỗi khung hình (chuyển động tự nhiên/chớp mắt), nhận proof
+                // dùng một lần gắn với đúng khung hình gửi đi. AI từ chối mọi yêu cầu không có proof.
                 const verified = await IrisLiveness.captureVerified(video, scanController.signal, message => {
                     statusPill.textContent = message;
                     FaceGuide.setBanner(message);
@@ -1096,7 +1138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             }
 
             if (data.status === 'success') {
-
+                // TRƯỜNG HỢP 1: CÓ TRONG CSDL -> XÁC THỰC THÀNH CÔNG & MỞ CỬA
                 showScanResult('Xác thực thành công', `Đã nhận diện: ${data.user_name || 'Nhân sự'}. Cửa đã mở, đang chuyển trang...`, 'success');
                 irisHUD.setState('SUCCESS');
                 statusPill.innerHTML = `<i class="fas fa-check-circle text-emerald me-1"></i> Xác thực thành công: <strong>${data.user_name}</strong>. Cửa mở!`;
@@ -1113,19 +1155,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 if (lockProgressText) lockProgressText.textContent = '0%';
 
                 if (data.status_code === 'EYES_CLOSED') {
-
+                    // TRƯỜNG HỢP 4: NHẮM MẮT -> CẢNH BÁO NHẮM MẮT
                     irisHUD.setState('WARNING', 'NHẮM MẮT');
                     showScanResult('Cảnh báo: Phát hiện nhắm mắt', data.message || 'Phát hiện nhắm mắt. Vui lòng mở cả hai mắt để quét.', 'warning');
                     statusPill.innerHTML = `<i class="fas fa-eye-slash text-warning me-1"></i> ${data.message || 'Phát hiện nhắm mắt. Vui lòng mở to mắt nhìn thẳng vào camera.'}`;
 
                 } else if (data.spoof_detected || data.status_code === 'SPOOF_DETECTED') {
-
+                    // TRƯỜNG HỢP 3: ẢNH TĨNH / GIẢ MẠO -> BÁO GIẢ MẠO NGAY
                     irisHUD.setState('SPOOF', 'CẢNH BÁO GIẢ MẠO');
                     showScanResult('Cảnh báo an ninh: Giả mạo sinh trắc', data.message || 'Phát hiện ảnh tĩnh hoặc thiết bị hiển thị không phải người thật.', 'danger');
                     statusPill.innerHTML = `<i class="fas fa-triangle-exclamation text-rose me-1"></i> ${data.message || 'CẢNH BÁO GIẢ MẠO: Phát hiện ảnh tĩnh / thiết bị hiển thị!'}`;
 
                 } else {
-
+                    // TRƯỜNG HỢP 2: KHÔNG CÓ TRONG CSDL -> BÁO NGƯỜI LẠ, CHẶN CỬA
                     irisHUD.setState('STANDBY');
                     showScanResult('Từ chối truy cập: Khách lạ', data.message || 'CHẶN TRUY CẬP: Khách lạ chưa đăng ký. Mống mắt không khớp hồ sơ trong hệ thống.', 'danger');
                     statusPill.innerHTML = `<i class="fas fa-user-xmark text-rose me-1"></i> ${data.message || 'CHẶN TRUY CẬP: Khách lạ chưa đăng ký. Cửa khóa an toàn.'}`;
@@ -1154,6 +1196,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
     }
 
+    // 4. Sự kiện Quét Thủ Công & Phím Tắt Space
     btnScan.addEventListener('click', () => captureAndVerify());
     window.addEventListener('keydown', (e) => {
         if (e.code === 'Space' && e.target.tagName !== 'INPUT' && !isVerifying) {

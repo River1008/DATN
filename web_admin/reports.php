@@ -1,4 +1,10 @@
 <?php
+/**
+ * TRANG BÁO CÁO KỸ THUẬT & XUẤT DỮ LIỆU SINH TRẮC HỌC (BIOMETRIC AUDIT & EXPORT)
+ * Dữ liệu 100% số liệu thực tế từ hệ thống AI Pipeline và CSDL MySQL.
+ * Hỗ trợ xuất dữ liệu: Excel (.xlsx), Word (.doc), PDF (.pdf).
+ * Bắt buộc quyền Quản trị viên (Admin).
+ */
 require_once __DIR__ . '/auth_guard.php';
 require_admin();
 
@@ -7,12 +13,14 @@ require_once __DIR__ . '/config.php';
 $pageTitle = "Báo Cáo Kỹ Thuật & Xuất Dữ Liệu";
 $currentPage = "reports";
 
+// 1. Tiếp nhận các tham số bộ lọc
 $dateFrom = $_GET['date_from'] ?? date('Y-m-d', strtotime('-30 days'));
 $dateTo   = $_GET['date_to'] ?? date('Y-m-d');
 $labId    = $_GET['lab_id'] ?? 'all';
 $action   = $_GET['action'] ?? 'all';
 $search   = trim($_GET['search'] ?? '');
 
+// 2. Xây dựng câu truy vấn lọc dữ liệu thực tế
 $sql = "SELECT al.*, e.full_name, e.email, e.role, l.lab_name 
         FROM access_logs al 
         LEFT JOIN employees e ON al.emp_id = e.emp_id 
@@ -44,8 +52,10 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Lấy danh sách Lab phục vụ bộ lọc
 $labs = $pdo->query("SELECT * FROM laboratories ORDER BY lab_id ASC")->fetchAll(PDO::FETCH_ASSOC);
 
+// 3. Tính toán các chỉ số đo lường kỹ thuật thực tế (Real KPIs)
 $totalScans   = count($logs);
 $grantedCount = 0;
 $deniedCount  = 0;
@@ -96,6 +106,7 @@ foreach ($logs as $row) {
         ? round($p['matching']['best_score'] * 100, 2) 
         : $score;
 
+    // Đăng nhập bằng mật khẩu lưu 100.0: không phải điểm sinh trắc, không hiện và không tính trung bình.
     if (($row['match_method'] ?? '') === 'PASSWORD' || strpos($row['ai_reason'] ?? '', 'MẬT KHẨU') !== false) {
         $cosineScore = 0;
     }
@@ -138,6 +149,7 @@ foreach ($logs as $row) {
 }
 
 $grantedRate = $totalScans > 0 ? round(($grantedCount / $totalScans) * 100, 1) : 0;
+// Trung bình trên các lượt có điểm (lượt bị từ chối lưu 0 và không có điểm sẽ không kéo trung bình xuống).
 $scored      = array_filter(array_column($processedRows, 'cosine_score'), fn($v) => $v > 0);
 $avgScore    = $scored ? round(array_sum($scored) / count($scored) / 100, 4) : 0;
 $avgLatency  = $latencyCount > 0 ? round($totalLatency / $latencyCount, 1) : 0;
@@ -146,6 +158,7 @@ include __DIR__ . '/includes/header.php';
 include __DIR__ . '/includes/sidebar.php';
 ?>
 
+<!-- Thư viện Xuất Dữ Liệu Cục Bộ (SheetJS cho Excel, html2pdf cho PDF, và Bộ tạo báo cáo giám định chi tiết) -->
 <script src="assets/js/xlsx.full.min.js"></script>
 <script src="assets/js/html2pdf.bundle.min.js"></script>
 <script src="assets/js/sample_biometric_data.js?v=20261210"></script>
@@ -211,6 +224,7 @@ include __DIR__ . '/includes/sidebar.php';
 
     <div class="content-container">
 
+        <!-- TIÊU ĐỀ TRANG & THANH CÔNG CỤ XUẤT DỮ LIỆU ĐA ĐỊNH DẠNG -->
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 no-print">
             <div>
                 <h3 class="fw-bold mb-1 text-dark">
@@ -221,6 +235,7 @@ include __DIR__ . '/includes/sidebar.php';
                 </p>
             </div>
             
+            <!-- Bộ Nút Xuất Báo Cáo Nhanh -->
             <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-danger btn-sm px-3 fw-bold" onclick="exportDetailedPDFLatestOrSelected()">
                     <i class="fas fa-file-pdf me-1"></i> Xuất Báo Cáo PDF Chi Tiết Lần Quét
@@ -237,6 +252,7 @@ include __DIR__ . '/includes/sidebar.php';
             </div>
         </div>
 
+        <!-- BỘ LỌC TÌM KIẾM DỮ LIỆU THỰC TẾ -->
         <div class="card border-0 shadow-sm rounded-4 mb-4 filter-toolbar bg-white no-print">
             <div class="card-body p-3 p-md-4">
                 <form method="GET" action="reports.php" class="row g-3 align-items-end">
@@ -293,6 +309,7 @@ include __DIR__ . '/includes/sidebar.php';
             </div>
         </div>
 
+        <!-- KHỐI CHỈ SỐ TỔNG QUAN (EXECUTIVE SUMMARY KPIS) -->
         <div class="row g-3 mb-4" id="kpiSummarySection">
             <div class="col-sm-6 col-lg-3">
                 <div class="report-card-kpi border-start border-primary border-4">
@@ -323,7 +340,7 @@ include __DIR__ . '/includes/sidebar.php';
                         <h3 class="fw-bold text-primary mb-0 font-mono"><?= number_format($avgScore, 4) ?></h3>
                         <span class="badge bg-warning bg-opacity-10 text-warning font-mono">Ngưỡng: ≥ <?= number_format((float)iris_model_info()['threshold'], 4) ?></span>
                     </div>
-                    <small class="text-muted" style="font-size:0.75rem;"><?= htmlspecialchars(iris_model_info()['embedding_label']) ?> Embedding</small>
+                    <small class="text-muted" style="font-size:0.75rem;">Điểm so khớp trung bình</small>
                 </div>
             </div>
 
@@ -334,11 +351,12 @@ include __DIR__ . '/includes/sidebar.php';
                         <h3 class="fw-bold text-info mb-0 font-mono"><?= $avgLatency ?> ms</h3>
                         <span class="badge bg-info bg-opacity-10 text-info font-mono">Zero-Latency</span>
                     </div>
-                    <small class="text-muted" style="font-size:0.75rem;">Hough + Daugman + CNN Matching</small>
+                    <small class="text-muted" style="font-size:0.75rem;">Từ chụp ảnh đến kết quả</small>
                 </div>
             </div>
         </div>
 
+        <!-- BẢNG BÁO CÁO CHUYÊN ĐỀ ĐA TAB -->
         <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
             <div class="card-header bg-white border-bottom p-0">
                 <ul class="nav nav-tabs nav-tabs-report border-0 px-3 pt-2" id="reportTabs" role="tablist">
@@ -369,6 +387,7 @@ include __DIR__ . '/includes/sidebar.php';
                 
                 <div class="tab-content" id="reportTabContent">
                     
+                    <!-- ================= TAB 1: BÁO CÁO TOÀN DIỆN ================= -->
                     <div class="tab-pane fade show active" id="tab-all" role="tabpanel">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h6 class="fw-bold mb-0 text-dark">
@@ -456,6 +475,7 @@ include __DIR__ . '/includes/sidebar.php';
                         </div>
                     </div>
 
+                    <!-- ================= TAB 2: BÓC TÁCH MẮT (HOUGH & GEOMETRY) ================= -->
                     <div class="tab-pane fade" id="tab-seg" role="tabpanel">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h6 class="fw-bold mb-0 text-dark">
@@ -502,6 +522,7 @@ include __DIR__ . '/includes/sidebar.php';
                         </div>
                     </div>
 
+                    <!-- ================= TAB 3: CHUẨN HÓA CỰC & CNN 1280-D ================= -->
                     <div class="tab-pane fade" id="tab-daugman" role="tabpanel">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h6 class="fw-bold mb-0 text-dark">
@@ -548,6 +569,7 @@ include __DIR__ . '/includes/sidebar.php';
                         </div>
                     </div>
 
+                    <!-- ================= TAB 4: SO KHỚP & LIVENESS ================= -->
                     <div class="tab-pane fade" id="tab-liveness" role="tabpanel">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h6 class="fw-bold mb-0 text-dark">
@@ -610,6 +632,7 @@ include __DIR__ . '/includes/sidebar.php';
     </div>
 </div>
 
+<!-- ================= MODAL PHIẾU NGHIỆM THU CHI TIẾT TỪNG PHIÊN ================= -->
 <div class="modal fade" id="singleLogModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content shadow-lg border-0 rounded-4">
@@ -620,6 +643,7 @@ include __DIR__ . '/includes/sidebar.php';
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4" id="singleModalBody">
+                <!-- Nội dung động -->
             </div>
             <div class="modal-footer bg-light border-top">
                 <button type="button" class="btn btn-outline-primary btn-sm" onclick="exportSingleModalToWord()">
@@ -634,6 +658,7 @@ include __DIR__ . '/includes/sidebar.php';
     </div>
 </div>
 
+<!-- ================= JAVASCRIPT XỬ LÝ XUẤT BÁO CÁO (EXCEL, WORD, PDF) ================= -->
 <script>
     const reportDataRows = <?= json_encode($processedRows, JSON_UNESCAPED_UNICODE) ?>;
     const reportKPIs = {
@@ -654,17 +679,20 @@ include __DIR__ . '/includes/sidebar.php';
         singleLogModalObj = new bootstrap.Modal(document.getElementById('singleLogModal'));
     });
 
+    // 1. XUẤT EXCEL (.xlsx) BẰNG SHEETJS
     function exportCurrentTableToExcel(mode = 'all') {
         const tableId = mode === 'all' ? 'tableReportAll' : mode;
         const table = document.getElementById(tableId);
         if (!table) return;
 
+        // Nhân bản bảng để gỡ cột thao tác trước khi xuất
         const clonedTable = table.cloneNode(true);
         clonedTable.querySelectorAll('.no-print').forEach(el => el.remove());
 
         const wb = XLSX.utils.book_new();
         const ws = XLSX.utils.table_to_sheet(clonedTable);
 
+        // Đặt độ rộng cột tự động
         const colWidths = [
             { wch: 10 }, { wch: 20 }, { wch: 25 }, { wch: 18 },
             { wch: 15 }, { wch: 15 }, { wch: 25 }, { wch: 25 }, { wch: 15 }
@@ -685,6 +713,7 @@ include __DIR__ . '/includes/sidebar.php';
         XLSX.writeFile(wb, filename);
     }
 
+    // 2. XUẤT WORD (.doc) VĂN BẢN CHUẨN NGHIỆM THU
     function exportReportToWord(mode = 'all') {
         let tableRowsHtml = '';
         reportDataRows.forEach((r, idx) => {
@@ -804,6 +833,7 @@ include __DIR__ . '/includes/sidebar.php';
         document.body.removeChild(a);
     }
 
+    // 3. XUẤT PDF (.pdf) CHUẨN A4
     function exportReportToPDF(mode = 'all') {
         const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
         const element = document.createElement('div');
@@ -819,6 +849,7 @@ include __DIR__ . '/includes/sidebar.php';
         element.style.background = '#ffffff';
         element.style.boxSizing = 'border-box';
 
+        // Hiển thị SweetAlert chờ nếu có
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 title: 'Đang kết xuất PDF Báo Cáo...',
@@ -828,6 +859,7 @@ include __DIR__ . '/includes/sidebar.php';
             });
         }
 
+        // Tạo nội dung PDF thu gọn chuẩn A4
         let rowsHtml = '';
         reportDataRows.slice(0, 30).forEach((r, idx) => {
             const isGranted = (r.action === 'ENTRY_GRANTED');
@@ -850,7 +882,7 @@ include __DIR__ . '/includes/sidebar.php';
                 <h2 style="margin:0; color:#1e3a8a; font-size:18px;">BÁO CÁO PHÂN TÍCH SINH TRẮC MỐNG MẮT (IRIS LAB AI)</h2>
                 <p style="margin:4px 0 0; font-size:11px; color:#555;">Thời gian: ${reportKPIs.dateFrom} đến ${reportKPIs.dateTo} • Tổng lượt quét: ${reportKPIs.totalScans} • Tỷ lệ mở: ${reportKPIs.grantedRate}%</p>
             </div>
-
+            
             <table style="width:100%; border-collapse:collapse; margin-bottom:15px; font-size:10px;">
                 <thead>
                     <tr style="background:#f1f5f9; text-align:left; border-bottom:2px solid #94a3b8;">
@@ -868,7 +900,7 @@ include __DIR__ . '/includes/sidebar.php';
                     ${rowsHtml}
                 </tbody>
             </table>
-
+            
             <div style="font-size:10px; color:#666; text-align:right; border-top:1px solid #ddd; padding-top:6px;">
                 Trích xuất từ Hệ thống Quản trị Bảo mật Sinh trắc học Iris Lab • ${new Date().toLocaleString('vi-VN')}
             </div>
@@ -910,12 +942,13 @@ include __DIR__ . '/includes/sidebar.php';
         });
     }
 
+    // 4. XUẤT PHIẾU NGHIỆM THU ĐƠN LẺ CHO 1 PHIÊN QUÉT
     function exportSingleLog(row) {
         currentSingleLog = row;
         const isGranted = (row.action === 'ENTRY_GRANTED');
-
+        
         document.getElementById('singleModalTitle').innerHTML = `<i class="fas fa-file-invoice text-primary me-2"></i> Phiếu Kiểm Định Sinh Trắc Phiên #${row.log_id}`;
-
+        
         document.getElementById('singleModalBody').innerHTML = `
             <div id="singleExportCard">
                 <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">

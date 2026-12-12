@@ -1,7 +1,8 @@
-
+/* Quét hai bước: (1) camera màu: nhắm–mở mắt + khuôn mặt; (2) camera hồng ngoại sát mắt: mống mắt.
+ * Cần IrisLiveness và IrisCamera. Bật khi trang đặt window.IRIS_TWO_STEP = true. */
 window.IrisTwoStep = (() => {
-    const WANTED = 4;
-    const TIME_LIMIT = 30000;
+    const WANTED = 4;          // số khung cận đạt yêu cầu cần thu
+    const TIME_LIMIT = 30000;  // thời gian cho bước đưa camera sát mắt (vé mặt sống 60 s)
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     let audio = null;
 
@@ -12,7 +13,7 @@ window.IrisTwoStep = (() => {
             osc.frequency.value = freq; gain.gain.value = .15;
             osc.connect(gain); gain.connect(audio.destination);
             osc.start(); osc.stop(audio.currentTime + ms / 1000);
-        } catch (e) {  }
+        } catch (e) { /* không có âm thanh thì vẫn còn chữ hướng dẫn */ }
     }
 
     function stop(video) {
@@ -29,11 +30,12 @@ window.IrisTwoStep = (() => {
         return opened;
     }
 
-    async function collect(video, signal, onMessage) {
+    async function collect(video, signal, onMessage, onProgress) {
         const base = video.dataset.eyeInspection.replace(/\/inspect$/, '');
         const frames = [], deadline = Date.now() + TIME_LIMIT;
         let last = 'Đưa camera hồng ngoại sát một mắt (khoảng 10 cm), mở to mắt.';
         onMessage(last);
+        if (onProgress) onProgress({got: 0, wanted: WANTED});
         while (frames.length < WANTED && Date.now() < deadline) {
             if (signal && signal.aborted) throw signal.reason || new Error('Đã dừng quét.');
             const blob = await IrisLiveness.captureFrame(video, signal);
@@ -44,6 +46,7 @@ window.IrisTwoStep = (() => {
                 frames.push(blob);
                 if (frames.length === 1) beep(880, 150);
                 onMessage(`Giữ yên... ${frames.length}/${WANTED}`);
+                if (onProgress) onProgress({got: frames.length, wanted: WANTED});
                 await sleep(250);
             } else {
                 last = result.message || last;
@@ -56,7 +59,11 @@ window.IrisTwoStep = (() => {
         return frames;
     }
 
-    async function run(video, url, extra, signal, onMessage, restore) {
+    /**
+     * Trả về phản hồi cuối của máy chủ (cùng dạng với quét một bước), kể cả khi bị từ chối ở bước mặt.
+     * extra(): FormData chứa mã nhân viên, phòng, cách chấm...
+     */
+    async function run(video, url, extra, signal, onMessage, restore, onProgress) {
         try {
             if (video.srcObject && video.srcObject.irBridge) await show(video, null);
             onMessage('Bước 1/2: nhìn vào camera màu và làm theo tiếng bíp.');
@@ -71,7 +78,8 @@ window.IrisTwoStep = (() => {
 
             onMessage('Đúng khuôn mặt. Bước 2/2: đang chuyển sang camera hồng ngoại...');
             await show(video, IrisCamera.BRIDGE_ID);
-            const frames = await collect(video, signal, onMessage);
+            const frames = await collect(video, signal, onMessage, onProgress);
+            if (onProgress) onProgress(null);
             const iris = extra();
             iris.append('step', 'iris');
             iris.append('face_ticket', first.face_ticket);
@@ -79,7 +87,8 @@ window.IrisTwoStep = (() => {
             onMessage('Đang đối chiếu mống mắt...');
             return await IrisLiveness.jsonRequest(url, {method: 'POST', body: iris}, 30000);
         } finally {
-
+            if (onProgress) onProgress(null);
+            // Tắt camera hồng ngoại và để trang mở lại camera màu cho lượt sau.
             if (restore) { stop(video); await restore(); }
             else await show(video, null).catch(() => {});
         }
