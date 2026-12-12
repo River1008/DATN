@@ -1,0 +1,64 @@
+{
+  "model_version": "iris-unet-cust-mnv3-custgmbamu-v1",
+  "activated_at": "2026-12-11T20:57:39",
+  "segmentation": {
+    "type": "unet",
+    "weights": "iris_unet-318bba8d21a8.pt",
+    "sha256": "318bba8d21a838fa2f4b4f2e4de4779a7b1454404e9b2c834436de3d85a7d541",
+    "classes": 3,
+    "val_dice": 0.987669101363651,
+    "test_dice": 0.9872792772252078,
+    "test_dice_pupil": 0.9827260749028005,
+    "test_iou": 0.9749034803835435,
+    "label": "U-Net 3 lớp (Dice test mống mắt 0.987)"
+  },
+  "embedding": {
+    "arch": "mobilenet_v3_large",
+    "weights": "iris_mobilenet_v3_large-0da031f361ac.pt",
+    "sha256": "0da031f361ac4525ee16d1b87b87b7e8c398c721d75da2ff4b9e27ff9681f637",
+    "source": "finetuned",
+    "dim": 960,
+    "loss": "ce",
+    "val_EER": 0.015983760239990753,
+    "test_EER": 0.01840412360034452,
+    "label": "MobileNetV3-Large 960-D huấn luyện theo eye_id (ce)"
+  },
+  "periocular": {
+    "arch": "mobilenet_v2",
+    "weights": "imagenet",
+    "dim": 1280
+  },
+  "thresholds": {
+    "fused": 0.7158,
+    "periocular_centered": 0.7,
+    "cnn_raw_with_periocular": 0.7,
+    "cnn_only": 0.4744,
+    "cnn_centered": 0.68,
+    "fusion_weight_periocular": 0.7,
+    "decision": "iris_only",
+    "hamming_max": 0.3734,
+    "source": "Chọn trên validation (108 danh tính) của results/cust_holdout_gmbamu/features.pkl [mobilenet_v3_large 960 chiều, phân vùng unet], tiêu chí FAR ≤ 0.001, quy tắc iris_only, trọng số vùng quanh mắt 0.70, điều kiện phụ giữ; ngày 2026-12-11",
+    "selected_on": {
+      "validation_identities": 108,
+      "test_identities": 108,
+      "criterion": "FAR ≤ 0.001",
+      "far_target": 0.001,
+      "test_FAR": 0.0013953790238836969,
+      "test_FRR": 0.11882716049382713,
+      "test_EER": 0.023083246798200063,
+      "iriscode_reference": {
+        "hamming_max": 0.3734,
+        "similarity_min": 0.6266,
+        "test_FAR": 0.0,
+        "test_FRR": 0.024691358024691357,
+        "test_EER": 0.0043754326756663305
+      }
+    }
+  },
+  "binding": {
+    "segmentation_sha256": "318bba8d21a838fa2f4b4f2e4de4779a7b1454404e9b2c834436de3d85a7d541",
+    "embedding_arch": "mobilenet_v3_large",
+    "embedding_sha256": "0da031f361ac4525ee16d1b87b87b7e8c398c721d75da2ff4b9e27ff9681f637"
+  },
+  "notes": "U-Net CUST; MobileNetV3 huấn luyện CUST + GMBAMU; ngưỡng chọn trên ảnh hồng ngoại CUST"
+}

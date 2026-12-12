@@ -1,0 +1,76 @@
+{
+    "laboratories": [
+        "lab_id",
+        "lab_name",
+        "security_level",
+        "created_at"
+    ],
+    "employees": [
+        "emp_id",
+        "full_name",
+        "email",
+        "role",
+        "allowed_lab_id",
+        "status",
+        "iris_enrolled",
+        "template_count",
+        "created_at"
+    ],
+    "iris_templates": [
+        "template_id",
+        "emp_id",
+        "template_index",
+        "embedding_vector",
+        "cnn_vector",
+        "image_path",
+        "gabor_vector",
+        "quality_score",
+        "status",
+        "device_info",
+        "ai_notes",
+        "registered_at"
+    ],
+    "access_logs": [
+        "log_id",
+        "emp_id",
+        "lab_id",
+        "access_time",
+        "action",
+        "confidence_score",
+        "match_method",
+        "matched_template_id",
+        "cnn_score",
+        "gabor_score",
+        "best_template_id",
+        "ai_reason",
+        "pipeline_details"
+    ],
+    "enrollment_sessions": [
+        "session_id",
+        "emp_id",
+        "session_token",
+        "current_step",
+        "captured_count",
+        "status",
+        "started_at",
+        "completed_at",
+        "expires_at"
+    ],
+    "lab_permissions": [
+        "permission_id",
+        "lab_id",
+        "emp_id",
+        "permission_type",
+        "granted_by",
+        "granted_at",
+        "expires_at"
+    ],
+    "ai_settings": [
+        "setting_id",
+        "setting_key",
+        "setting_value",
+        "value_type",
+        "description",
+        "updated_at"
+    ]
+}

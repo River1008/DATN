@@ -1,0 +1,6 @@
+MediaPipe Face Mesh, 468 landmarks, ONNX export by Yakhyokhuja Valikhujaev.
+Apache-2.0, see face_mesh_LICENSE.txt.
+Upstream: https://github.com/yakhyo/mediapipe-face-mesh-onnx
+Release asset: https://github.com/yakhyo/mediapipe-face-mesh-onnx/releases/download/weights/face_mesh_Nx3x192x192.onnx
+Original model: https://github.com/google-ai-edge/mediapipe
+SHA256: 3ca77cf59c18e4da0eccb46695bf604683fa564253e3385892981a5c274fb10f

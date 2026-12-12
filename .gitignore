@@ -1,0 +1,38 @@
+# Python environment & installer binaries
+python/
+python.zip
+python_installer.exe
+get-pip.py
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE & Editor history
+.history/
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Temporary files & logs
+*.log
+scratch/
+.runtime/
+dist/
+
+
+# Du lieu nghien cuu tu thu (anh sinh trac hoc): khong commit
+data/scenario/
+results/
+
+# Bi mat va du lieu sinh trac hoc that: khong commit
+.env
+ai_service/iris_database.json
+backup_pre_upgrade/
+
+# Anh va mau tu bo CUST-Iris cho trang thu bang anh (tao lai bang experiments/make_demo.py)
+ai_service/demo_data/
+ai_service/models/facenet_vggface2-*.pt

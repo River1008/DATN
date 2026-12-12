@@ -1,0 +1,25 @@
+HE THONG KIEM SOAT RA VAO PHONG THI NGHIEM BANG MONG MAT
+Sinh vien: Le Truong Giang - MSSV 0850080068 - Lop 08_DH_THMT
+
+Yeu cau: Windows 10/11 64-bit, camera (mau + hong ngoai neu co), Internet o lan chay dau
+de tai Python, PHP, MariaDB va cac thu vien con thieu.
+
+Chay he thong:
+1. Bam doi CAI_DAT_VA_CHAY.bat o thu muc goc, cho den khi hien "He thong san sang".
+2. Trinh duyet mo trang dang nhap (http://127.0.0.1:3000/web_admin/login.php).
+   Tai khoan: admin. Mat khau ban dau o .runtime\MAT_KHAU_ADMIN_BAN_DAU.txt
+3. Cho phep trinh duyet dung camera.
+
+Dang ky nhan vien: dang nhap admin > Nhan vien > Dang ky mong mat (chup mat roi chup can tung mat).
+Camera hong ngoai tren Windows: chay CAM_IR.bat truoc khi mo trang quet.
+Kiem tra moi truong khong cai dat: KIEM_TRA_MOI_TRUONG.bat
+
+Thanh phan: web_admin (PHP), ai_service (Python, FastAPI), database (lenh tao CSDL),
+deployment (cai dat), ai_service/models (mo hinh da huan luyen), ai_service/tests (kiem thu).
+Co so du lieu khong co du lieu nhan vien san; tao moi khi cai dat.
+Khoa ma hoa mau sinh trac duoc tao o .runtime\biometric.key trong lan chay dau.
+
+Tep mo hinh nhan mat FaceNet (107 MB) khong nam trong repo vi vuot gioi han GitHub.
+Tai 20180402-114759-vggface2.pt tu
+https://github.com/timesler/facenet-pytorch/releases/download/v2.2.9/20180402-114759-vggface2.pt
+roi dat vao ai_service\models\ voi ten facenet_vggface2-281cebca8662.pt

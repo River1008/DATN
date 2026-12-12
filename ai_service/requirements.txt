@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+opencv-python
+torch
+torchvision
+google-genai>=1.0  # Google GenAI SDK (thay google-generativeai đã ngừng phát triển)
+numpy
+python-multipart
+python-dotenv
+onnxruntime
+scikit-learn
+scipy
+matplotlib
+
+cryptography>=42

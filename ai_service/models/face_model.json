@@ -1,0 +1,16 @@
+{
+  "weights": "facenet_vggface2-281cebca8662.pt",
+  "source": "timesler/facenet-pytorch v2.2.9 (VGGFace2)",
+  "threshold": 0.5612,
+  "threshold_rule": "FAR 0,1% trên nửa A của LFW",
+  "test": {
+    "people": 269,
+    "genuine_pairs": 777,
+    "impostor_pairs": 284613,
+    "far": 0.0009,
+    "frr": 0.06692
+  },
+  "images": 1746,
+  "face_not_found": 160,
+  "ms_per_image": 58.8
+}
